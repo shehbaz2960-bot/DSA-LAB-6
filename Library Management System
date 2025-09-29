@@ -1,0 +1,212 @@
+#include <iostream>
+#include <string>
+#include <iomanip>
+using namespace std;
+
+// ================================
+// Structure to represent a Book
+// ================================
+struct Book {
+    int id;
+    string title;
+    string author;
+};
+
+// ================================
+// Global Variables
+// ================================
+// Dynamic array for books
+Book* books = nullptr;
+int bookCount = 0;
+int capacity = 2;
+
+// Stack to store recently deleted Book IDs
+const int STACK_SIZE = 50;
+int deletedStack[STACK_SIZE];
+int top = -1; 
+
+// 2D array for tabular display (storing IDs, Titles, Authors as strings)
+string table[100][3]; 
+
+// ================================
+// Function Prototypes
+// ================================
+void addBook();
+void deleteBook();
+void undoDelete();
+void searchBook();
+void displayBooks();
+void pushStack(int id);
+int popStack(bool &success);
+
+// ================================
+// Main Function
+// ================================
+int main() {
+    books = new Book[capacity];
+    int choice;
+
+    do {
+        cout << "\n========== Library Data Manager ==========\n";
+        cout << "1. Add Book\n";
+        cout << "2. Delete Book\n";
+        cout << "3. Undo Delete (Stack Pop)\n";
+        cout << "4. Search Book\n";
+        cout << "5. Display All Books\n";
+        cout << "6. Exit\n";
+        cout << "Enter your choice: ";
+        cin >> choice;
+        cin.ignore();
+
+        switch(choice) {
+            case 1: addBook(); break;
+            case 2: deleteBook(); break;
+            case 3: undoDelete(); break;
+            case 4: searchBook(); break;
+            case 5: displayBooks(); break;
+            case 6: cout << "Exiting program... Goodbye!\n"; break;
+            default: cout << "Invalid choice. Try again.\n";
+        }
+    } while(choice != 6);
+
+    delete[] books;
+    return 0;
+}
+
+// ================================
+// Function: Add Book
+// ================================
+void addBook() {
+    if(bookCount == capacity) {
+        capacity *= 2;
+        Book* newBooks = new Book[capacity];
+        for(int i = 0; i < bookCount; i++)
+            newBooks[i] = books[i];
+        delete[] books;
+        books = newBooks;
+    }
+
+    Book* newBook = &books[bookCount]; // pointer used
+    cout << "Enter Book ID: ";
+    cin >> newBook->id;
+    cin.ignore();
+    cout << "Enter Book Title: ";
+    getline(cin, newBook->title);
+    cout << "Enter Book Author: ";
+    getline(cin, newBook->author);
+
+    // Store data also in 2D table array for tabular display
+    table[bookCount][0] = to_string(newBook->id);
+    table[bookCount][1] = newBook->title;
+    table[bookCount][2] = newBook->author;
+
+    bookCount++;
+    cout << "✅ Book added successfully!\n";
+}
+
+// ================================
+// Function: Delete Book
+// ================================
+void deleteBook() {
+    int id;
+    cout << "Enter Book ID to delete: ";
+    cin >> id;
+
+    for(int i = 0; i < bookCount; i++) {
+        if(books[i].id == id) {
+            pushStack(id); // store deleted ID
+
+            for(int j = i; j < bookCount - 1; j++) {
+                books[j] = books[j+1];
+                table[j][0] = table[j+1][0];
+                table[j][1] = table[j+1][1];
+                table[j][2] = table[j+1][2];
+            }
+            bookCount--;
+            cout << "❌ Book deleted successfully!\n";
+            return;
+        }
+    }
+    cout << "⚠ Book with ID " << id << " not found!\n";
+}
+
+// ================================
+// Function: Undo Delete
+// ================================
+void undoDelete() {
+    bool success;
+    int restoredId = popStack(success);
+
+    if(!success) {
+        cout << "⚠ No deleted books to restore.\n";
+        return;
+    }
+
+    cout << "🔄 Undo Delete successful! (Book ID " << restoredId 
+         << " restored, but details must be re-entered.)\n";
+
+    // Re-enter book details since we only stored ID in stack
+    addBook();
+}
+
+// ================================
+// Function: Search Book
+// ================================
+void searchBook() {
+    int id;
+    cout << "Enter Book ID to search: ";
+    cin >> id;
+
+    for(int i = 0; i < bookCount; i++) {
+        if(books[i].id == id) {
+            cout << "✅ Book Found!\n";
+            cout << "ID: " << books[i].id 
+                 << " | Title: " << books[i].title
+                 << " | Author: " << books[i].author << endl;
+            return;
+        }
+    }
+    cout << "⚠ Book with ID " << id << " not found!\n";
+}
+
+// ================================
+// Function: Display Books (2D Array Tabular)
+// ================================
+void displayBooks() {
+    if(bookCount == 0) {
+        cout << "⚠ No books available.\n";
+        return;
+    }
+
+    cout << "\n========== Library Books ==========\n";
+    cout << left << setw(10) << "ID" 
+         << setw(20) << "Title" 
+         << setw(20) << "Author" << endl;
+    cout << "--------------------------------------------------\n";
+
+    for(int i = 0; i < bookCount; i++) {
+        cout << left << setw(10) << table[i][0]
+             << setw(20) << table[i][1]
+             << setw(20) << table[i][2] << endl;
+    }
+}
+
+// ================================
+// Stack Operations
+// ================================
+void pushStack(int id) {
+    if(top == STACK_SIZE - 1) {
+        cout << "⚠ Stack Overflow!\n";
+        return;
+    }
+    deletedStack[++top] = id;
+}
+
+int popStack(bool &success) {
+    if(top == -1) {
+        success = false;
+        return -1;
+    }
+    success = true;
+    return deletedStack[top--];
+}
